@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#020611">
+<title>ROBOT CHATBOT</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#020611;color:#dffaff;
+ font-family:Arial,sans-serif;text-align:center;
+ min-height:100vh;overflow-x:hidden;
+}
+h2{letter-spacing:8px;margin:30px 0;color:#d9faff}
+.status{
+ display:flex;justify-content:space-around;
+ margin:20px 12px;padding:14px 5px;
+ border:1px solid #164b70;border-radius:35px;
+ color:#8baec9;font-size:12px;letter-spacing:1px;
+}
+.status span.active{background:#54ddff;color:#00101b;
+ padding:9px;border-radius:25px}
+.robot{
+ width:260px;height:260px;margin:40px auto 25px;
+ border:3px solid #0874d9;border-radius:48%;
+ background:radial-gradient(circle,#102d50,#01030a 70%);
+ box-shadow:0 0 35px #006aff;
+ display:flex;align-items:center;justify-content:center;
+ position:relative;animation:float 3s infinite ease-in-out;
+}
+.eyes{display:flex;gap:55px}
+.eye{
+ width:43px;height:55px;border:5px solid #28caff;
+ border-radius:50%;background:#e8ffff;
+ box-shadow:0 0 18px #00aaff;
+}
+.mouth{
+ position:absolute;bottom:65px;width:65px;height:8px;
+ border-bottom:5px dotted #27caff;
+}
+@keyframes float{50%{transform:translateY(-9px)}}
+#transcript{
+ min-height:55px;padding:15px;color:#b8eaff;
+ font-size:18px;overflow-wrap:anywhere;
+}
+.mic{
+ width:145px;height:145px;border-radius:50%;
+ background:radial-gradient(#10365d,#020611);
+ border:3px solid #087dff;color:#62e5ff;
+ font-size:55px;margin:20px auto;
+ box-shadow:0 0 25px #006aff;
+}
+.mic:active{transform:scale(.95)}
+#hint{color:#8baec9;letter-spacing:4px;font-size:13px}
+.note{color:#7693a9;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<h2>ROBOT CHATBOT</h2>
+
+<div class="status">
+ <span id="idle" class="active">IDLE</span>
+ <span id="listening">LISTENING</span>
+ <span id="thinking">THINKING</span>
+ <span id="speaking">SPEAKING</span>
+</div>
+
+<div class="robot">
+ <div class="eyes">
+  <div class="eye"></div>
+  <div class="eye"></div>
+ </div>
+ <div class="mouth"></div>
+</div>
+
+<div id="transcript">YOUR ROBOT IS READY</div>
+
+<button class="mic" id="mic" aria-label="Start voice recognition">🎙</button>
+<div id="hint">TAP TO TALK</div>
+<div class="note">
+ Voice recognition and speech playback use your browser.
+ AI intelligence is not connected yet.
+</div>
+
+<script>
+const ids=["idle","listening","thinking","speaking"];
+const transcript=document.getElementById("transcript");
+const hint=document.getElementById("hint");
+const mic=document.getElementById("mic");
+
+function setStatus(name){
+ ids.forEach(id=>{
+  document.getElementById(id).classList.toggle("active",id===name);
+ });
+}
+
+const SpeechRecognition =
+ window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let recognition=null;
+let busy=false;
+
+function speak(text){
+ if(!("speechSynthesis" in window)){
+  setStatus("idle");
+  hint.textContent="SPEECH PLAYBACK UNAVAILABLE";
+  return;
+ }
+ setStatus("speaking");
+ hint.textContent="ROBOT SPEAKING";
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang="en-IN";
+ utterance.rate=0.95;
+ utterance.onend=()=>{
+  setStatus("idle");
+  hint.textContent="TAP TO TALK AGAIN";
+  busy=false;
+ };
+ utterance.onerror=()=>{
+  setStatus("idle");
+  busy=false;
+ };
+ speechSynthesis.cancel();
+ speechSynthesis.speak(utterance);
+}
+
+mic.addEventListener("click",()=>{
+ if(busy){
+  if(recognition) recognition.stop();
+  return;
+ }
+
+ if(!SpeechRecognition){
+  transcript.textContent="Speech recognition is not supported in this browser.";
+  hint.textContent="TRY ANDROID CHROME";
+  return;
+ }
+
+ recognition=new SpeechRecognition();
+ recognition.lang="en-IN";
+ recognition.continuous=false;
+ recognition.interimResults=false;
+
+ recognition.onstart=()=>{
+  busy=true;
+  setStatus("listening");
+  hint.textContent="LISTENING... SPEAK NOW";
+  transcript.textContent="I'm listening...";
+ };
+
+ recognition.onresult=(event)=>{
+  const words=event.results[0][0].transcript;
+  transcript.textContent="“"+words+"”";
+  setStatus("thinking");
+  hint.textContent="VOICE CAPTURED";
+  speak("I heard you say: "+words);
+ };
+
+ recognition.onerror=(event)=>{
+  transcript.textContent="Voice recognition error: "+event.error;
+  setStatus("idle");
+  hint.textContent="TAP TO TRY AGAIN";
+  busy=false;
+ };
+
+ recognition.onend=()=>{
+  if(busy && !speechSynthesis.speaking){
+   setStatus("idle");
+   busy=false;
+   hint.textContent="TAP TO TALK AGAIN";
+  }
+ };
+
+ try{recognition.start();}
+ catch(error){
+  transcript.textContent="Please try again.";
+  setStatus("idle");
+  busy=false;
+ }
+});
+</script>
+</body>
+</html>
